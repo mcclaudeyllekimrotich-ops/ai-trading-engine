@@ -63,7 +63,9 @@ function analyse(){
  let side='WAIT',score=0,why='WAIT — trend, momentum and three-candle confirmation are not all aligned.';
  let entryText='—',slText='—',tpText='—';
  const range=Math.max(last.high-last.low,Math.abs(last.close)*0.0003),buffer=Math.max(range*0.25,Math.abs(last.close)*0.00015);
- if(candidateCount>=3){
+ if(candidateCount>=3&&candidateSide===lastConfirmedSide){
+  why='WAIT — '+lastConfirmedSide+' direction remains confirmed, but the engine will not repeat the same entry signal. Wait for a fresh setup.';
+ }else if(candidateCount>=3){
   const barsSinceConfirmation=(a.length-1)-lastConfirmedIndex;
   const opposite=lastConfirmedSide!=='WAIT'&&candidateSide!==lastConfirmedSide;
   if(opposite&&barsSinceConfirmation<30){
