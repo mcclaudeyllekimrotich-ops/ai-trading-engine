@@ -1,4 +1,4 @@
-const CACHE_NAME = "ai-trading-engine-shell-v1";
+const CACHE_NAME = "ai-trading-engine-shell-v2";
 const SHELL = ["./", "./index.html", "./manifest.json", "./icon.svg"];
 self.addEventListener("install", event => {
   event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(SHELL)).then(() => self.skipWaiting()));
