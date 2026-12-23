@@ -10,8 +10,8 @@ where id = '5d45495d-d980-4003-9d6e-6681b326b5a7'::uuid
 
 -- Ensure the global access switch exists and starts OFF.
 insert into public.trading_access (id, enabled)
-values (1, false)
-on conflict (id) do nothing;
+select 1, false
+where not exists (select 1 from public.trading_access where id = 1);
 
 -- New Auth registrations automatically get a pending, non-admin profile.
 create or replace function public.handle_new_engine_user()
