@@ -123,7 +123,7 @@ const $=id=>document.getElementById(id);
 let currentUser=null, profile=null, engineStarted=false, globalEnabled=false;
 function say(s, bad=false){$('authMessage').textContent=s;$('authMessage').className=bad?'bad':'muted'}
 function escapeHtml(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-async function signOut(){if(window.stopTradingEngine)window.stopTradingEngine();await sb.auth.signOut();currentUser=null;profile=null;engineStarted=false;$('protectedApp').classList.add('hide');$('adminPanel').classList.add('hide');$('signOutBtn').classList.add('hide');$('signInBtn').classList.remove('hide');$('signUpBtn').classList.remove('hide');say('Signed out.')}
+async function signOut(){if(window.stopTradingEngine)window.stopTradingEngine();await sb.auth.signOut();currentUser=null;profile=null;$('protectedApp').classList.add('hide');$('adminPanel').classList.add('hide');$('signOutBtn').classList.add('hide');$('signInBtn').classList.remove('hide');$('signUpBtn').classList.remove('hide');say('Signed out.')}
 async function loadAdmin(){
  const {data:rows,error}=await sb.from('user_profiles').select('id,email,account_status,is_admin,registered_at').order('registered_at',{ascending:false});
  if(error){$('userRows').innerHTML='<tr><td colspan="4">Could not load users: '+escapeHtml(error.message)+'</td></tr>';return}
