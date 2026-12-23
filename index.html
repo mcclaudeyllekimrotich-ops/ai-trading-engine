@@ -110,7 +110,7 @@ $('enableAlerts').addEventListener('click',async()=>{if(!('Notification'in windo
 $('place').addEventListener('click',()=>{if(!ws||ws.readyState!==1||lastQuote===null||!activeSymbol){log('Connect a live market before opening a demo trade.');return}let margin=Number($('amount').value);if(!Number.isFinite(margin)||margin<=0||margin>balance){log('Enter a valid demo amount within the available balance.');return}let side=$('side').value,dist=Math.max(Math.abs(lastQuote-(Math.min(...ticks.slice(-20)))),Math.abs(Math.max(...ticks.slice(-20))-lastQuote),Math.abs(lastQuote)*.0005),risk=dist/lastQuote*margin,units=margin/lastQuote;balance-=margin;openTrades.push({symbol:activeSymbol,name:$('marketLabel').textContent,side,entry:lastQuote,last:lastQuote,units,margin,sl:lastQuote+(side==='BUY'?-dist:dist),tp:lastQuote+(side==='BUY'?2*dist:-2*dist)});persist();renderTrades();log('Opened '+side+' demo position on '+activeSymbol+'. No broker order was sent.')});
 restore();renderTrades();drawChart();connect(false);
 window.addEventListener('beforeunload',()=>{if(ws)try{ws.close()}catch(e){}});
-});
+};
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
