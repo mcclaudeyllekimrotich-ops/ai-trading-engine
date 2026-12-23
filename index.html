@@ -4,7 +4,7 @@
 :root{color-scheme:dark;--bg:#0b1220;--panel:#121d2e;--line:#26364d;--muted:#9aabc2;--text:#edf4ff;--blue:#65a9ff;--green:#31d49a;--red:#ff7185;--amber:#f4c66a}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px system-ui,-apple-system,Segoe UI,Roboto,sans-serif}header{padding:18px 22px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;background:#0e1828;position:sticky;top:0;z-index:5}h1{font-size:19px;margin:0}h2{font-size:15px;margin:0 0 14px}.sub,.muted,small{color:var(--muted)}.wrap{max-width:1250px;margin:auto;padding:18px}.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}.two{display:grid;grid-template-columns:1.5fr 1fr;gap:12px;margin-top:12px}.panel,.metric{background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:15px;min-width:0}.metric small{display:block}.metric strong{font-size:22px;display:block;margin-top:6px}.row{display:flex;align-items:center;gap:9px;flex-wrap:wrap}.row>*{min-width:0}button,select,input{font:inherit;color:var(--text);background:#0d1726;border:1px solid #344760;border-radius:8px;padding:9px 11px}button{cursor:pointer;background:#1c4d83;border-color:#3975b5;font-weight:650}button.secondary{background:#1a293d;border-color:#3a4a60}button.danger{background:#542433;border-color:#8c4055}button:disabled{opacity:.5;cursor:not-allowed}select{max-width:100%}.pill{border:1px solid var(--line);padding:5px 9px;border-radius:99px;color:var(--muted);font-size:12px}.good{color:var(--green)}.bad{color:var(--red)}.warn{color:var(--amber)}.signal{font-size:27px;font-weight:800;letter-spacing:.5px}.big{font-size:24px;font-weight:750}.kv{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid #26364d}.kv:last-child{border:0}.chart{width:100%;height:230px;display:block;background:#0d1726;border-radius:8px}.tablewrap{overflow:auto}table{width:100%;border-collapse:collapse;white-space:nowrap}th,td{text-align:left;padding:9px;border-bottom:1px solid var(--line)}th{color:var(--muted);font-weight:600}.notice{padding:10px 12px;border:1px solid #6b562a;background:#2b2417;border-radius:9px;color:#f1d99e;line-height:1.5}.footer{color:var(--muted);font-size:12px;padding:20px 2px}.hide{display:none}@media(max-width:850px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.two{grid-template-columns:1fr}}@media(max-width:480px){.grid{grid-template-columns:1fr 1fr}.wrap{padding:12px}.panel{padding:12px}.metric strong{font-size:19px}}
 </style></head><body>
-<header><div><h1>AI Trading Engine</h1><div class="sub">Multi-market analysis · Demo execution · Release 0.1</div></div><div class="row"><span id="connection" class="pill">Not connected</span><button id="connect">Connect market data</button><button id="disconnect" class="secondary">Disconnect</button><button id="enableAlerts" class="secondary">Enable BUY/SELL alerts</button></div></header>
+<section id="authPanel" class="panel" style="max-width:760px;margin:24px auto;padding:20px"><h1 style="margin-bottom:8px">AI Trading Engine — Secure access</h1><p class="muted">Register or sign in. New accounts remain pending until the owner approves them.</p><div class="row" style="margin:12px 0"><input id="authEmail" type="email" autocomplete="email" placeholder="Email address" style="flex:1;min-width:180px"><input id="authPassword" type="password" autocomplete="current-password" placeholder="Password (8+ characters)" style="flex:1;min-width:180px"></div><div class="row"><button id="signInBtn">Sign in</button><button id="signUpBtn" class="secondary">Create account</button><button id="signOutBtn" class="secondary hide">Sign out</button></div><p id="authMessage" class="muted" aria-live="polite">Sign in with your approved account to continue.</p><div id="adminPanel" class="hide" style="margin-top:16px;border-top:1px solid var(--line);padding-top:14px"><h2>Owner controls</h2><div class="row" style="margin-bottom:12px"><span id="globalAccessLabel" class="pill">Signal access: checking</span><button id="toggleGlobalAccess" class="secondary">Enable signal access</button></div><div class="tablewrap"><table><thead><tr><th>Email</th><th>Status</th><th>Role</th><th>Action</th></tr></thead><tbody id="userRows"><tr><td colspan="4">Loading users…</td></tr></tbody></table></div></div></section><div id="protectedApp" class="hide"><header><div><h1>AI Trading Engine</h1><div class="sub">Multi-market analysis · Demo execution · Release 0.1</div></div><div class="row"><span id="connection" class="pill">Not connected</span><button id="connect">Connect market data</button><button id="disconnect" class="secondary">Disconnect</button><button id="enableAlerts" class="secondary">Enable BUY/SELL alerts</button></div></header>
 <main class="wrap">
 <div class="notice">Analysis is educational and rule-based, not a promise of profit. Live quotes currently come from Deriv's public market-data feed where symbols are available. Demo orders are simulated in this browser and are never sent to a broker.</div>
 <section class="grid" style="margin-top:12px">
@@ -22,9 +22,9 @@
 </div>
 <div class="panel" style="margin-top:12px"><h2>Activity log</h2><div id="log" class="muted">Engine loaded. Connect market data to begin.</div></div>
 <div class="footer">AI Trading Engine · Version 0.1. Keep this in demo mode while testing. Never paste broker passwords, API tokens or account secrets into this page.</div>
-</main>
+</main></div>
 <script>
-(()=>{'use strict';
+(window.startTradingEngine=()=>{'use strict';
 const $=id=>document.getElementById(id), endpoint='wss://api.derivws.com/trading/v1/options/ws/public';
 let ws=null, symbols=[], ticks=[], candles=[], openTrades=[], balance=10000, activeSymbol='', lastQuote=null, tickSubscriptionId=null, candleHistoryReqId=0, lastSignalCandleEpoch=0, candidateSide='WAIT', candidateCount=0, lastConfirmedSide='WAIT', lastConfirmedIndex=-1000, req=0, reconnectTimer=null, keepAliveTimer=null, reconnectAttempts=0, manualDisconnect=false, connectionGeneration=0, lastMessageAt=0, lastFreshTickAt=0, lastTickWatchAt=0, resumeGuardAt=0, alertsEnabled=false, alertAudio=null, lastAlertKey="";
 const key='aiTradingEngineDemo_v1';
@@ -110,5 +110,91 @@ $('enableAlerts').addEventListener('click',async()=>{if(!('Notification'in windo
 $('place').addEventListener('click',()=>{if(!ws||ws.readyState!==1||lastQuote===null||!activeSymbol){log('Connect a live market before opening a demo trade.');return}let margin=Number($('amount').value);if(!Number.isFinite(margin)||margin<=0||margin>balance){log('Enter a valid demo amount within the available balance.');return}let side=$('side').value,dist=Math.max(Math.abs(lastQuote-(Math.min(...ticks.slice(-20)))),Math.abs(Math.max(...ticks.slice(-20))-lastQuote),Math.abs(lastQuote)*.0005),risk=dist/lastQuote*margin,units=margin/lastQuote;balance-=margin;openTrades.push({symbol:activeSymbol,name:$('marketLabel').textContent,side,entry:lastQuote,last:lastQuote,units,margin,sl:lastQuote+(side==='BUY'?-dist:dist),tp:lastQuote+(side==='BUY'?2*dist:-2*dist)});persist();renderTrades();log('Opened '+side+' demo position on '+activeSymbol+'. No broker order was sent.')});
 restore();renderTrades();drawChart();connect(false);
 window.addEventListener('beforeunload',()=>{if(ws)try{ws.close()}catch(e){}});
+});
+</script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+(()=>{'use strict';
+const URL='https://mfazgzclochgfcwubktm.supabase.co';
+const KEY='sb_publishable_OAoABLyqNqa3fLTyIJTScA_aiL5kXZH';
+const sb=window.supabase.createClient(URL,KEY);
+const $=id=>document.getElementById(id);
+let currentUser=null, profile=null, engineStarted=false, globalEnabled=false;
+function say(s, bad=false){$('authMessage').textContent=s;$('authMessage').className=bad?'bad':'muted'}
+function escapeHtml(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+async function signOut(){await sb.auth.signOut();currentUser=null;profile=null;engineStarted=false;$('protectedApp').classList.add('hide');$('adminPanel').classList.add('hide');$('signOutBtn').classList.add('hide');$('signInBtn').classList.remove('hide');$('signUpBtn').classList.remove('hide');say('Signed out.')}
+async function loadAdmin(){
+ const {data:rows,error}=await sb.from('user_profiles').select('id,email,account_status,is_admin,registered_at').order('registered_at',{ascending:false});
+ if(error){$('userRows').innerHTML='<tr><td colspan="4">Could not load users: '+escapeHtml(error.message)+'</td></tr>';return}
+ $('userRows').innerHTML=(rows||[]).map(u=>'<tr><td>'+escapeHtml(u.email)+'</td><td>'+escapeHtml(u.account_status)+'</td><td>'+(u.is_admin?'Owner/admin':'User')+'</td><td>'+(u.is_admin?'—':u.account_status==='approved'?'Approved':'<button class="secondary" data-approve="'+escapeHtml(u.id)+'">Approve</button>')+'</td></tr>').join('')||'<tr><td colspan="4">No registered users.</td></tr>';
+ const {data:access,error:accessError}=await sb.from('trading_access').select('enabled').eq('id',1).maybeSingle();
+ if(accessError){$('globalAccessLabel').textContent='Signal access: unable to check';$('toggleGlobalAccess').disabled=true;return}
+ globalEnabled=!!access?.enabled;
+ $('globalAccessLabel').textContent='Signal access: '+(globalEnabled?'ENABLED':'DISABLED');
+ $('toggleGlobalAccess').textContent=globalEnabled?'Disable signal access':'Enable signal access';
+}
+$('userRows').addEventListener('click',async e=>{
+ const b=e.target.closest('[data-approve]');if(!b)return;b.disabled=true;
+ const {error}=await sb.from('user_profiles').update({account_status:'approved'}).eq('id',b.dataset.approve);
+ if(error){say('Approval failed: '+error.message,true);b.disabled=false;return}
+ say('User approved. They can sign in and access the engine while signal access is enabled.');await loadAdmin();
+});
+$('toggleGlobalAccess').addEventListener('click',async()=>{
+ $('toggleGlobalAccess').disabled=true;
+ const {error}=await sb.from('trading_access').update({enabled:!globalEnabled}).eq('id',1);
+ $('toggleGlobalAccess').disabled=false;
+ if(error){say('Could not change signal access: '+error.message,true);return}
+ await loadAdmin();say('Global signal access setting updated.');
+});
+async function evaluateSession(user){
+ currentUser=user;
+ if(!user){$('protectedApp').classList.add('hide');$('adminPanel').classList.add('hide');$('signOutBtn').classList.add('hide');$('signInBtn').classList.remove('hide');$('signUpBtn').classList.remove('hide');say('Sign in with your approved account to continue.');return}
+ let result=await sb.from('user_profiles').select('id,email,account_status,is_admin').eq('id',user.id).maybeSingle();
+ profile=result.data;
+ if(!profile){await new Promise(r=>setTimeout(r,1200));result=await sb.from('user_profiles').select('id,email,account_status,is_admin').eq('id',user.id).maybeSingle();profile=result.data}
+ if(result.error){say('Could not verify account permissions: '+result.error.message,true);return}
+ if(!profile){say('Your account profile has not been created yet. Please sign out and contact the owner.',true);return}
+ $('signInBtn').classList.add('hide');$('signUpBtn').classList.add('hide');$('signOutBtn').classList.remove('hide');
+ if(profile.is_admin){
+  $('adminPanel').classList.remove('hide');await loadAdmin();
+  $('protectedApp').classList.remove('hide');
+  say('Signed in as owner/admin: '+profile.email+'. You can manage registrations below.');
+  if(!engineStarted){engineStarted=true;window.startTradingEngine()}
+  return;
+ }
+ $('adminPanel').classList.add('hide');
+ if(profile.account_status!=='approved'){
+  $('protectedApp').classList.add('hide');
+  say('Registration received for '+profile.email+'. Your account is '+profile.account_status+'. Trading signals stay locked until the owner approves you.');
+  return;
+ }
+ const {data:access,error}=await sb.from('trading_access').select('enabled').eq('id',1).maybeSingle();
+ if(error){$('protectedApp').classList.add('hide');say('Could not verify signal access: '+error.message,true);return}
+ if(!access?.enabled){$('protectedApp').classList.add('hide');say('Your account is approved, but the owner has not enabled signal access yet.');return}
+ $('protectedApp').classList.remove('hide');say('Access approved. Welcome, '+profile.email+'.');
+ if(!engineStarted){engineStarted=true;window.startTradingEngine()}
+}
+$('signInBtn').addEventListener('click',async()=>{
+ const email=$('authEmail').value.trim(),password=$('authPassword').value;
+ if(!email||!password){say('Enter your email and password.',true);return}
+ $('signInBtn').disabled=true;say('Signing in…');
+ const {data,error}=await sb.auth.signInWithPassword({email,password});
+ $('signInBtn').disabled=false;
+ if(error){say('Sign-in failed: '+error.message,true);return}
+ await evaluateSession(data.user);
+});
+$('signUpBtn').addEventListener('click',async()=>{
+ const email=$('authEmail').value.trim(),password=$('authPassword').value;
+ if(!email||password.length<8){say('Enter your email and a password of at least 8 characters.',true);return}
+ $('signUpBtn').disabled=true;say('Creating your account…');
+ const {data,error}=await sb.auth.signUp({email,password});
+ $('signUpBtn').disabled=false;
+ if(error){say('Registration failed: '+error.message,true);return}
+ if(data.session){await evaluateSession(data.user)}
+ else{say('Registration submitted. Check your email to confirm the account, then sign in. Your profile will remain pending until the owner approves it.')}
+});
+$('signOutBtn').addEventListener('click',signOut);
+sb.auth.onAuthStateChange((event,session)=>{if(event==='SIGNED_OUT'){evaluateSession(null)}});
+sb.auth.getSession().then(({data,error})=>{if(error){say('Could not restore your session: '+error.message,true);return}evaluateSession(data.session?.user||null)});
 })();
 </script><script>if("serviceWorker" in navigator && location.protocol === "https:"){window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(err=>console.warn("App offline setup failed:",err)));}</script></body></html>
