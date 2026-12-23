@@ -109,6 +109,7 @@ function disconnect(){manualDisconnect=true;connectionGeneration++;markFeedLost(
 $('enableAlerts').addEventListener('click',async()=>{if(!('Notification'in window)){log('This browser does not support system notifications. Sound alerts can still work while this page is open.');alertsEnabled=true;$('enableAlerts').textContent='Alerts enabled';alertSound('BUY');return}try{const permission=Notification.permission==='default'?await Notification.requestPermission():Notification.permission;if(permission!=='granted'){log('Notifications are blocked. Allow notifications for this site in Android browser settings, then try again.');return}alertsEnabled=true;$('enableAlerts').textContent='BUY/SELL alerts ON';alertSound('BUY');log('BUY/SELL alerts enabled. Test sound played.');new Notification('AI Trading Engine alerts enabled',{body:'You will be notified when a BUY or SELL is confirmed.'})}catch(e){log('Could not enable notifications: '+e.message)}});$('connect').addEventListener('click',()=>connect(false));$('disconnect').addEventListener('click',disconnect);window.addEventListener('online',()=>{if(!manualDisconnect&&(!ws||ws.readyState===3)){log('Internet connection restored; reconnecting now.');if(reconnectTimer){clearTimeout(reconnectTimer);reconnectTimer=null}connect(true)}});window.addEventListener('offline',()=>{if(!manualDisconnect){$('connection').textContent='Offline · waiting for internet';$('checkFeed').textContent='Offline';$('checkFeed').className='warn';$('feedState').textContent='Offline';log('Device is offline. The engine will reconnect when internet returns.')}});function resumeMarketFeed(){if(document.visibilityState!=='visible'||manualDisconnect)return;if(Date.now()-resumeGuardAt<3000)return;resumeGuardAt=Date.now();const healthy=ws&&ws.readyState===WebSocket.OPEN&&lastMessageAt&&Date.now()-lastMessageAt<45000&&lastFreshTickAt&&Date.now()-lastFreshTickAt<45000;if(healthy)return;log('Dashboard is active again and the feed is stale or suspended. Starting a fresh market connection.');if(reconnectTimer){clearTimeout(reconnectTimer);reconnectTimer=null}connect(true)}document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')resumeMarketFeed()});window.addEventListener('pageshow',resumeMarketFeed);$('category').addEventListener('change',fillSymbols);$('symbol').addEventListener('change',e=>subscribe(e.target.value));
 $('place').addEventListener('click',()=>{if(!ws||ws.readyState!==1||lastQuote===null||!activeSymbol){log('Connect a live market before opening a demo trade.');return}let margin=Number($('amount').value);if(!Number.isFinite(margin)||margin<=0||margin>balance){log('Enter a valid demo amount within the available balance.');return}let side=$('side').value,dist=Math.max(Math.abs(lastQuote-(Math.min(...ticks.slice(-20)))),Math.abs(Math.max(...ticks.slice(-20))-lastQuote),Math.abs(lastQuote)*.0005),risk=dist/lastQuote*margin,units=margin/lastQuote;balance-=margin;openTrades.push({symbol:activeSymbol,name:$('marketLabel').textContent,side,entry:lastQuote,last:lastQuote,units,margin,sl:lastQuote+(side==='BUY'?-dist:dist),tp:lastQuote+(side==='BUY'?2*dist:-2*dist)});persist();renderTrades();log('Opened '+side+' demo position on '+activeSymbol+'. No broker order was sent.')});
 restore();renderTrades();drawChart();connect(false);
+window.stopTradingEngine=disconnect;window.resumeTradingEngine=()=>connect(false);
 window.addEventListener('beforeunload',()=>{if(ws)try{ws.close()}catch(e){}});
 };
 </script>
@@ -122,7 +123,7 @@ const $=id=>document.getElementById(id);
 let currentUser=null, profile=null, engineStarted=false, globalEnabled=false;
 function say(s, bad=false){$('authMessage').textContent=s;$('authMessage').className=bad?'bad':'muted'}
 function escapeHtml(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-async function signOut(){await sb.auth.signOut();currentUser=null;profile=null;engineStarted=false;$('protectedApp').classList.add('hide');$('adminPanel').classList.add('hide');$('signOutBtn').classList.add('hide');$('signInBtn').classList.remove('hide');$('signUpBtn').classList.remove('hide');say('Signed out.')}
+async function signOut(){if(window.stopTradingEngine)window.stopTradingEngine();await sb.auth.signOut();currentUser=null;profile=null;engineStarted=false;$('protectedApp').classList.add('hide');$('adminPanel').classList.add('hide');$('signOutBtn').classList.add('hide');$('signInBtn').classList.remove('hide');$('signUpBtn').classList.remove('hide');say('Signed out.')}
 async function loadAdmin(){
  const {data:rows,error}=await sb.from('user_profiles').select('id,email,account_status,is_admin,registered_at').order('registered_at',{ascending:false});
  if(error){$('userRows').innerHTML='<tr><td colspan="4">Could not load users: '+escapeHtml(error.message)+'</td></tr>';return}
@@ -159,7 +160,7 @@ async function evaluateSession(user){
   $('adminPanel').classList.remove('hide');await loadAdmin();
   $('protectedApp').classList.remove('hide');
   say('Signed in as owner/admin: '+profile.email+'. You can manage registrations below.');
-  if(!engineStarted){engineStarted=true;window.startTradingEngine()}
+  if(!engineStarted){engineStarted=true;window.startTradingEngine()}else if(window.resumeTradingEngine){window.resumeTradingEngine()}
   return;
  }
  $('adminPanel').classList.add('hide');
@@ -172,7 +173,7 @@ async function evaluateSession(user){
  if(error){$('protectedApp').classList.add('hide');say('Could not verify signal access: '+error.message,true);return}
  if(!access?.enabled){$('protectedApp').classList.add('hide');say('Your account is approved, but the owner has not enabled signal access yet.');return}
  $('protectedApp').classList.remove('hide');say('Access approved. Welcome, '+profile.email+'.');
- if(!engineStarted){engineStarted=true;window.startTradingEngine()}
+ if(!engineStarted){engineStarted=true;window.startTradingEngine()}else if(window.resumeTradingEngine){window.resumeTradingEngine()}
 }
 $('signInBtn').addEventListener('click',async()=>{
  const email=$('authEmail').value.trim(),password=$('authPassword').value;
