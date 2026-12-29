@@ -7,6 +7,16 @@
 <section id="authPanel" class="panel" style="max-width:760px;margin:24px auto;padding:20px"><h1 style="margin-bottom:8px">AI Trading Engine — Secure access</h1><p class="muted">Register or sign in. New accounts remain pending until the owner approves them.</p><div class="row" style="margin:12px 0"><input id="authEmail" type="email" autocomplete="email" placeholder="Email address" style="flex:1;min-width:180px"><input id="authPassword" type="password" autocomplete="current-password" placeholder="Password (8+ characters)" style="flex:1;min-width:180px"></div><div class="row"><button id="signInBtn">Sign in</button><button id="signUpBtn" class="secondary">Create account</button><button id="signOutBtn" class="secondary hide">Sign out</button></div><p id="authMessage" class="muted" aria-live="polite">Sign in with your approved account to continue.</p><div id="adminPanel" class="hide" style="margin-top:16px;border-top:1px solid var(--line);padding-top:14px"><h2>Owner controls</h2><div class="row" style="margin-bottom:12px"><span id="globalAccessLabel" class="pill">Signal access: checking</span><button id="toggleGlobalAccess" class="secondary">Enable signal access</button></div><div class="tablewrap"><table><thead><tr><th>Email</th><th>Status</th><th>Role</th><th>Action</th></tr></thead><tbody id="userRows"><tr><td colspan="4">Loading users…</td></tr></tbody></table></div></div></section><div id="protectedApp" class="hide"><header><div><h1>AI Trading Engine</h1><div class="sub">Multi-market analysis · Demo execution · Release 0.1</div></div><div class="row"><span id="connection" class="pill">Not connected</span><button id="connect">Connect market data</button><button id="disconnect" class="secondary">Disconnect</button><button id="enableAlerts" class="secondary">Enable BUY/SELL alerts</button></div></header>
 <main class="wrap">
 <div class="notice">Analysis is educational and rule-based, not a promise of profit. Live quotes currently come from Deriv's public market-data feed where symbols are available. Demo orders are simulated in this browser and are never sent to a broker.</div>
+<section class="panel" style="margin-top:12px">
+  <div class="row" style="justify-content:space-between">
+    <div><h2 style="margin:0 0 5px">Exness account connection</h2><div class="muted">Read-only verification · No orders can be placed from this connection yet.</div></div>
+    <span id="exnessStatus" class="pill">Not tested</span>
+  </div>
+  <div class="row" style="margin-top:12px">
+    <button id="exnessConnectBtn" class="secondary">Test Exness connection</button>
+    <span id="exnessMessage" class="muted" aria-live="polite">Credentials stay on the Supabase server.</span>
+  </div>
+</section>
 <section class="grid" style="margin-top:12px">
 <div class="metric"><small>Virtual account balance</small><strong id="balance">$10,000.00</strong></div><div class="metric"><small>Selected market</small><strong id="marketLabel" style="font-size:16px">Choose a market</strong></div><div class="metric"><small>Latest price</small><strong id="price">—</strong></div><div class="metric"><small>Market feed</small><strong id="feedState" style="font-size:16px">Waiting</strong></div>
 </section>
@@ -119,6 +129,37 @@ window.addEventListener('beforeunload',()=>{if(ws)try{ws.close()}catch(e){}});
 const URL='https://mfazgzclochgfcwubktm.supabase.co';
 const KEY='sb_publishable_OAoABLyqNqa3fLTyIJTScA_aiL5kXZH';
 const sb=window.supabase.createClient(URL,KEY);
+const exnessButton=document.getElementById('exnessConnectBtn');
+if(exnessButton){
+ exnessButton.addEventListener('click',async()=>{
+  const status=document.getElementById('exnessStatus');
+  const message=document.getElementById('exnessMessage');
+  exnessButton.disabled=true;
+  exnessButton.textContent='Checking…';
+  status.textContent='Connecting';
+  message.textContent='Contacting Exness securely through Supabase…';
+  try{
+   const {data,error}=await sb.functions.invoke('exness-connect',{body:{}});
+   if(error) throw new Error(error.message||'Edge Function request failed');
+   if(data?.status==='CONNECTED'&&data?.account_verified===true){
+    status.textContent='CONNECTED · READ ONLY';
+    status.className='pill good';
+    message.textContent='Exness account authentication verified. Live trading remains disabled.';
+   }else{
+    status.textContent='NOT CONNECTED';
+    status.className='pill bad';
+    message.textContent=data?.error||'Exness authentication was not verified.';
+   }
+  }catch(error){
+   status.textContent='CONNECTION ERROR';
+   status.className='pill bad';
+   message.textContent=error instanceof Error?error.message:'Connection test failed.';
+  }finally{
+   exnessButton.disabled=false;
+   exnessButton.textContent='Test Exness connection';
+  }
+ });
+}
 const $=id=>document.getElementById(id);
 let currentUser=null, profile=null, engineStarted=false, globalEnabled=false;
 function say(s, bad=false){$('authMessage').textContent=s;$('authMessage').className=bad?'bad':'muted'}
