@@ -141,14 +141,20 @@ if(exnessButton){
   try{
    const {data,error}=await sb.functions.invoke('exness-connect',{body:{}});
    if(error) throw new Error(error.message||'Edge Function request failed');
-   if(data?.status==='CONNECTED'&&data?.account_verified===true){
+   if(data?.success===true&&data?.status==='CONNECTED_READ_ONLY'&&data?.trading_enabled===false&&data?.account){
+    const a=data.account;
     status.textContent='CONNECTED · READ ONLY';
     status.className='pill good';
-    message.textContent='Exness account authentication verified. Live trading remains disabled.';
+    const accountId=a.account_id||'verified';
+    const accountType=a.account_type||'Exness';
+    const currency=a.settings?.currency||'';
+    const demo=a.is_demo===true?'Demo account':a.is_demo===false?'Live account':'Account';
+    message.textContent=demo+' connected · '+accountType+' · '+accountId+(currency?' · '+currency:'')+'. Broker trading remains disabled.';
+    log('Exness read-only account verified: '+accountId+' ('+demo+'). No broker order permission is enabled.');
    }else{
     status.textContent='NOT CONNECTED';
     status.className='pill bad';
-    message.textContent=data?.error||'Exness authentication was not verified.';
+    message.textContent=data?.error||data?.message||'Exness authentication was not verified.';
    }
   }catch(error){
    status.textContent='CONNECTION ERROR';
