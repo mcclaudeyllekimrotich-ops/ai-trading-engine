@@ -236,7 +236,7 @@ $('signUpBtn').addEventListener('click',async()=>{
  const email=$('authEmail').value.trim(),password=$('authPassword').value;
  if(!email||password.length<8){say('Enter your email and a password of at least 8 characters.',true);return}
  $('signUpBtn').disabled=true;say('Creating your account…');
- const {data,error}=await sb.auth.signUp({email,password});
+ const {data,error}=await sb.auth.signUp({email,password,options:{emailRedirectTo:window.location.origin+window.location.pathname}});
  $('signUpBtn').disabled=false;
  if(error){say('Registration failed: '+error.message,true);return}
  if(data.session){await evaluateSession(data.user)}
