@@ -197,6 +197,17 @@ $('toggleGlobalAccess').addEventListener('click',async()=>{
 });
 async function evaluateSession(user){
  currentUser=user;
+  if(user){
+ $('authEmail').classList.add('hide');
+ $('authPassword').classList.add('hide');
+ $('authPanel').querySelector('h1').classList.add('hide');
+ $('authPanel').querySelector('p.muted').classList.add('hide');
+}else{
+ $('authEmail').classList.remove('hide');
+ $('authPassword').classList.remove('hide');
+ $('authPanel').querySelector('h1').classList.remove('hide');
+ $('authPanel').querySelector('p.muted').classList.remove('hide');
+}
  if(!user){$('protectedApp').classList.add('hide');$('adminPanel').classList.add('hide');$('signOutBtn').classList.add('hide');$('signInBtn').classList.remove('hide');$('signUpBtn').classList.remove('hide');say('Sign in with your approved account to continue.');return}
  let result=await sb.from('user_profiles').select('id,email,account_status,is_admin').eq('id',user.id).maybeSingle();
  profile=result.data;
