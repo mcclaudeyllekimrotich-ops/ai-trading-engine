@@ -150,7 +150,7 @@ if(exnessButton){
     const currency=a.settings?.currency||'';
     const demo=a.is_demo===true?'Demo account':a.is_demo===false?'Live account':'Account';
     message.textContent=demo+' connected · '+accountType+' · '+accountId+(currency?' · '+currency:'')+'. Broker trading remains disabled.';
-    log('Exness read-only account verified: '+accountId+' ('+demo+'). No broker order permission is enabled.');
+    console.log('Exness read-only account verified: '+accountId+' ('+demo+'). No broker order permission is enabled.');
    }else{
     status.textContent='NOT CONNECTED';
     status.className='pill bad';
